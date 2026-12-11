@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b2a20">
+<meta property="og:title" content="Jaanalle">
+<meta property="og:description" content="Joululahja 2026">
+<title>Joululahja</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230f3527'/%3E%3Cpath d='M16 5l2.6 7.4H26l-6 4.6 2.3 7.4L16 19.8l-6.3 4.6L12 17l-6-4.6h7.4z' fill='%23e9c46a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="stage" id="stage">
+  <div class="warm"></div>
+  <svg class="garland" id="garland" viewBox="0 0 344 96" preserveAspectRatio="none" aria-hidden="true">
+    <path id="wire" d="M-6,12 C60,74 120,74 172,36 S290,2 350,44" fill="none" stroke="#0a2018" stroke-width="2.5"/>
+  </svg>
+
+  <h1>Joululahja</h1>
+  <div class="tv" id="tv"><div id="yt"></div></div>
+  <div class="row" id="row"></div>
+
+  <svg class="hill" viewBox="0 0 344 128" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d5e3ee"/></linearGradient></defs>
+    <path d="M0,44 Q86,4 172,26 T344,20 V128 H0Z" fill="url(#hg)"/>
+  </svg>
+
+  <div class="intro" id="intro">
+    <svg class="env" id="env" viewBox="0 0 250 170" role="button" aria-label="Avaa">
+      <rect width="250" height="170" rx="8" fill="#fbf3df"/>
+      <path d="M0,170 L98,82 M250,170 L152,82" stroke="#dccb9f" stroke-width="1.5"/>
+      <path d="M2,2 L125,98 L248,2Z" fill="#f3e6c4" stroke="#dccb9f" stroke-width="1.5"/>
+      <g class="seal"><circle cx="125" cy="92" r="27" fill="#a11c27"/><circle cx="125" cy="92" r="21" fill="none" stroke="#c9303a" stroke-width="2"/>
+      <text x="125" y="103" text-anchor="middle" font-family="Great Vibes,cursive" font-size="30" fill="#f1d078">J</text></g>
+    </svg>
+    <div class="for" id="for"></div>
+    <div class="countdown" id="countdown" hidden>
+      <div class="cd-label">Avautuu jouluaattona</div>
+      <div class="cd-time" id="cdTime"></div>
+    </div>
+  </div>
+
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="flash" id="flash"></div>
+  <button class="mute" id="mute" aria-label="Ääni päälle tai pois">&#9834;</button>
+
+  <section class="reveal" id="reveal" aria-live="polite">
+    <div class="clipyt" id="clipyt"><div id="yt2"></div><div class="tapplay" aria-hidden="true">&#9654;</div></div>
+    <div class="cap-top"><div class="k" id="ck"></div><div class="big" id="ct"></div></div>
+    <div class="cap-bot" id="cb"></div>
+    <button class="back" id="back" aria-label="Takaisin"><svg viewBox="0 0 18 18"><path d="M11.5 3 5.5 9l6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="ticket">
+      <div class="tk-main"><div class="k" id="rk"></div><div class="ttl" id="rt"></div><div class="ln" id="rl"></div></div>
+      <div class="tk-stub"><span id="rd"></span><span>Joululahja 2026</span></div>
+    </div>
+  </section>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/app.js"></script>
+<script src="https://www.youtube.com/iframe_api" async></script>
+</body>
+</html>
