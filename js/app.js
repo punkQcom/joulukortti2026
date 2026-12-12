@@ -115,7 +115,7 @@
     if (openIdx === null) return;
     const i = openIdx; openIdx = null;
     rv.classList.remove('on', 'tk', 'ended');
-    clearTimeout(ticketTimer);
+    clearTimeout(ticketTimer); clearTimeout(autoCloseTimer);
     clipStop();
     if (wantSong) resumeSong();
     if (i === stage) {
@@ -196,11 +196,18 @@
   }, 500);
 
   function noCaps(p) { try { p.unloadModule('captions'); p.unloadModule('cc'); } catch (e) {} }
+  // when a clip finishes: show the ticket, then return to the doors by itself after a moment
+  // (any touch on the screen in the meantime keeps the door open)
+  const AUTO_CLOSE_MS = 10000;
+  let autoCloseTimer = null;
   function clipEnded() {
     clearInterval(clipEndTimer);
     rv.classList.add('ended');
     showTicket();
+    clearTimeout(autoCloseTimer);
+    autoCloseTimer = setTimeout(() => { if (openIdx !== null) history.back(); }, AUTO_CLOSE_MS);
   }
+  rv.addEventListener('pointerdown', () => clearTimeout(autoCloseTimer));
   // Door clips share one player, created at page load so it is ready before the first door.
   // Phones allow sound only when playback starts right after a tap, so the clip is started in
   // the same tap that opens the door, held paused through the door animation, then released.
