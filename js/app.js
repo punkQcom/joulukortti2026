@@ -16,6 +16,14 @@
   let stage = opened;                   // index of the door that is waiting to be opened
   const save = () => { if (!PREVIEW) try { localStorage.setItem(STORE, String(opened)); } catch (e) {} };
   try { localStorage.removeItem('joululahja2026-esikatselu'); } catch (e) {}
+  if (PREVIEW) {
+    // a test run shows which version is running, and never comes back from the phone's page memory
+    const tag = document.createElement('div');
+    tag.className = 'testtag';
+    tag.textContent = 'testi · ' + (window.JOULU_VERSION || '?');
+    document.getElementById('stage').appendChild(tag);
+    window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+  }
 
   // ---------------------------------------------------------------- garland
   (function () {
