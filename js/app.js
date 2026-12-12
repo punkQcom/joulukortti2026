@@ -5,14 +5,17 @@
   const NS = 'http://www.w3.org/2000/svg';
   const params = new URLSearchParams(location.search);
   const PREVIEW = params.has('esikatselu');
-  const STORE = 'joululahja2026' + (PREVIEW ? '-esikatselu' : '');
+  const STORE = 'joululahja2026';
   if (params.has('nollaa')) localStorage.removeItem(STORE);
 
   // ---------------------------------------------------------------- progress
-  let opened = 0;                       // how many doors have been opened (persists)
-  try { opened = Math.min(C.doors.length, parseInt(localStorage.getItem(STORE) || '0', 10) || 0); } catch (e) {}
+  // Progress is remembered only for the real thing. A test run (?esikatselu) always starts with
+  // every door closed and saves nothing, so testing can never leave doors open.
+  let opened = 0;                       // how many doors have been opened
+  if (!PREVIEW) try { opened = Math.min(C.doors.length, parseInt(localStorage.getItem(STORE) || '0', 10) || 0); } catch (e) {}
   let stage = opened;                   // index of the door that is waiting to be opened
-  const save = () => { try { localStorage.setItem(STORE, String(opened)); } catch (e) {} };
+  const save = () => { if (!PREVIEW) try { localStorage.setItem(STORE, String(opened)); } catch (e) {} };
+  try { localStorage.removeItem('joululahja2026-esikatselu'); } catch (e) {}
 
   // ---------------------------------------------------------------- garland
   (function () {
