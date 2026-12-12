@@ -390,4 +390,18 @@
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+
+  // ---------------------------------------------------------------- always the newest version
+  // Phones may reuse a saved copy of the page for 10 minutes. Ask the server for the page directly;
+  // if it is newer than the one running and the envelope has not been opened yet, reload once.
+  try {
+    fetch(location.href, { cache: 'reload' }).then(r => r.text()).then(t => {
+      const m = t.match(/JOULU_VERSION="(\d+)"/);
+      if (!m || m[1] === window.JOULU_VERSION) return;
+      if (sessionStorage.getItem('jl-reloaded') === m[1]) return;
+      if ($('intro').classList.contains('gone')) return;
+      sessionStorage.setItem('jl-reloaded', m[1]);
+      location.reload();
+    }).catch(() => {});
+  } catch (e) {}
 })();
