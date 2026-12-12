@@ -139,14 +139,24 @@
 
   // once every door has been opened, a stop button lets her end the song (tap again to restart)
   const STOP_ICON = $('stop').innerHTML, PLAY_ICON = '<svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>';
-  function updateStop() { $('stop').hidden = stage < C.doors.length; }
+  function updateStop() { $('stop').hidden = stage < C.doors.length || !$('intro').classList.contains('gone'); }
   $('stop').addEventListener('click', e => {
     e.stopPropagation();
     if (wantSong) { wantSong = false; if (ytReady) yt.pauseVideo(); $('stop').innerHTML = PLAY_ICON; $('stop').setAttribute('aria-label', 'Soita musiikki'); }
     else { wantSong = true; songAt = ytReady ? yt.getCurrentTime() : null; resumeSong(); $('stop').innerHTML = STOP_ICON; $('stop').setAttribute('aria-label', 'Pysäytä musiikki'); }
   });
   $('back').addEventListener('click', () => history.back());
-  window.addEventListener('popstate', closeReveal);
+  // Back steps: door view -> doors -> envelope -> leave the site.
+  window.addEventListener('popstate', () => {
+    if (openIdx !== null) { closeReveal(); return; }
+    if (!(history.state && history.state.scene === 'doors') && $('intro').classList.contains('gone')) showIntro();
+  });
+  function showIntro() {
+    wantSong = false;
+    if (ytReady) { songAt = yt.getCurrentTime(); yt.pauseVideo(); }
+    $('intro').classList.remove('gone');
+    updateStop();
+  }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && openIdx !== null) history.back(); });
   // swipe down closes
   let sy = null, sx = null;
@@ -339,8 +349,9 @@
     if (!isOpen()) { const e = $('env'); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); return; }
     initAudio();
     startSong();
-    updateStop();
     $('intro').classList.add('gone');
+    updateStop();
+    if (!(history.state && history.state.scene === 'doors')) history.pushState({ scene: 'doors' }, '');
   });
 
   // ---------------------------------------------------------------- snow + sparks
