@@ -67,6 +67,7 @@
     if (i !== stage) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); return; }
     el.classList.remove('ready'); el.classList.add('open');
     opened = Math.max(opened, i + 1); save();
+    primeClip(C.doors[i].clip);
     creak();
     const sr = $('stage').getBoundingClientRect(), r = el.getBoundingClientRect();
     const x = r.left - sr.left + r.width / 2, y = r.top - sr.top + r.height * .55;
@@ -116,13 +117,23 @@
     rv.classList.remove('on', 'tk', 'ended');
     clearTimeout(ticketTimer);
     clipStop();
-    resumeSong();
+    if (wantSong) resumeSong();
     if (i === stage) {
       stage++;
       const n = doors[stage];
       if (n) { n.classList.remove('locked'); n.classList.add('ready'); }
     }
+    updateStop();
   }
+
+  // once every door has been opened, a stop button lets her end the song (tap again to restart)
+  const STOP_ICON = $('stop').innerHTML, PLAY_ICON = '<svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L13 8z" fill="currentColor"/></svg>';
+  function updateStop() { $('stop').hidden = stage < C.doors.length; }
+  $('stop').addEventListener('click', e => {
+    e.stopPropagation();
+    if (wantSong) { wantSong = false; if (ytReady) yt.pauseVideo(); $('stop').innerHTML = PLAY_ICON; $('stop').setAttribute('aria-label', 'Soita musiikki'); }
+    else { wantSong = true; songAt = ytReady ? yt.getCurrentTime() : null; resumeSong(); $('stop').innerHTML = STOP_ICON; $('stop').setAttribute('aria-label', 'Pysäytä musiikki'); }
+  });
   $('back').addEventListener('click', () => history.back());
   window.addEventListener('popstate', closeReveal);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && openIdx !== null) history.back(); });
@@ -159,6 +170,7 @@
         onAutoplayBlocked: () => { $('tv').classList.add('tap'); }
       }
     });
+    makeClipPlayer();
   };
 
   function startSong() { wantSong = true; if (ytReady) yt.playVideo(); }
@@ -189,38 +201,55 @@
     rv.classList.add('ended');
     showTicket();
   }
+  // Door clips share one player, created at page load so it is ready before the first door.
+  // Phones allow sound only when playback starts right after a tap, so the clip is started in
+  // the same tap that opens the door, held paused through the door animation, then released.
+  let priming = false;
+  function makeClipPlayer() {
+    if (yt2 || !window.YT || !YT.Player) return;
+    const first = C.doors[Math.min(stage, C.doors.length - 1)].clip;
+    yt2 = new YT.Player('yt2', {
+      videoId: first.id, width: '100%', height: '100%',
+      playerVars: { playsinline: 1, rel: 0, controls: 0, cc_load_policy: 0, iv_load_policy: 3, hl: 'fi', start: first.start || 0 },
+      events: {
+        onReady: () => { yt2Ready = true; if (pendingClip) startClip(pendingClip); },
+        onStateChange: e => {
+          if (e.data === 1) {
+            if (priming) { priming = false; if (openIdx === null) { yt2.pauseVideo(); return; } }
+            $('clipyt').classList.remove('tap'); noCaps(yt2);
+            clearInterval(clipEndTimer);
+            if (pendingClip && pendingClip.end) clipEndTimer = setInterval(() => {
+              if (yt2.getCurrentTime() >= pendingClip.end) { yt2.pauseVideo(); clipEnded(); }
+            }, 250);
+          }
+          if (e.data === 0 && openIdx !== null) clipEnded();
+        },
+        onError: () => { if (openIdx !== null) clipEnded(); },
+        onAutoplayBlocked: () => { $('clipyt').classList.add('tap'); }
+      }
+    });
+  }
+  function primeClip(clip) {
+    if (!yt2Ready) return;
+    priming = true;
+    yt2.loadVideoById({ videoId: clip.id, startSeconds: clip.start || 0 });
+  }
+  function startClip(clip) {
+    priming = false;
+    const vd = yt2.getVideoData ? yt2.getVideoData() : null, st = yt2.getPlayerState();
+    if (vd && vd.video_id === clip.id && st !== 0 && st !== -1) { yt2.seekTo(clip.start || 0, true); yt2.playVideo(); }
+    else yt2.loadVideoById({ videoId: clip.id, startSeconds: clip.start || 0 });
+  }
   function clipPlay(clip) {
     pendingClip = clip;
     $('clipyt').classList.remove('tap');
     clearTimeout(clipTapTimer);
-    // if the phone refuses to start the clip on its own, let her tap the video itself
+    // if the phone still refuses to start the clip, let her tap the video itself
     clipTapTimer = setTimeout(() => {
       if (!yt2Ready || [1, 3].indexOf(yt2.getPlayerState()) < 0) $('clipyt').classList.add('tap');
     }, 3500);
-    if (!window.YT || !YT.Player) return;
-    if (!yt2) {
-      yt2 = new YT.Player('yt2', {
-        videoId: clip.id, width: '100%', height: '100%',
-        playerVars: { playsinline: 1, rel: 0, controls: 0, cc_load_policy: 0, iv_load_policy: 3, hl: 'fi', start: clip.start || 0 },
-        events: {
-          onReady: () => { yt2Ready = true; if (pendingClip) yt2.playVideo(); },
-          onStateChange: e => {
-            if (e.data === 1) {
-              $('clipyt').classList.remove('tap'); noCaps(yt2);
-              clearInterval(clipEndTimer);
-              if (pendingClip && pendingClip.end) clipEndTimer = setInterval(() => {
-                if (yt2.getCurrentTime() >= pendingClip.end) { yt2.pauseVideo(); clipEnded(); }
-              }, 250);
-            }
-            if (e.data === 0 && openIdx !== null) clipEnded();
-          },
-          onError: () => { if (openIdx !== null) clipEnded(); },
-          onAutoplayBlocked: () => { $('clipyt').classList.add('tap'); }
-        }
-      });
-    } else if (yt2Ready) {
-      yt2.loadVideoById({ videoId: clip.id, startSeconds: clip.start || 0 });
-    }
+    if (!yt2Ready) { makeClipPlayer(); return; }
+    startClip(clip);
   }
   function clipStop() {
     pendingClip = null;
@@ -292,6 +321,7 @@
     if (!isOpen()) { const e = $('env'); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); return; }
     initAudio();
     startSong();
+    updateStop();
     $('intro').classList.add('gone');
   });
 

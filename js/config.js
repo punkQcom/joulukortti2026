@@ -45,7 +45,7 @@ window.JOULU = {
       icon: '🚢', fx: 'waves',
       line: 'Välkommen ombord, älskling.',
       line2: 'Åbo · ??? · Åbo',
-      tip: '<b>Tervetuloa laivaan, kulta.</b><br>Määränpää on yllätys.',
+      tip: '<b>Tervetuloa laivaan, kulta.</b><br>Määränpää on normi.',
       ticket: { text: 'Turku – ??? – Turku. Me kaksi ja meri.', stub: 'Kevät 2027' }
     }
   ]
