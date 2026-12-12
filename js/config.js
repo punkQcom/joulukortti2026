@@ -5,7 +5,7 @@ window.JOULU = {
   recipient: 'Jaanalle',
 
   // Doors open from this moment (Finnish time). Before it, the envelope shows a countdown.
-  unlockAt: '2026-12-24T00:00:00+02:00',
+  unlockAt: '2026-12-24T08:00:00+02:00',
 
   // Front-page song (YouTube video id). Starts at `start` seconds and loops back there
   // `cutEnd` seconds before the end of the video.
