@@ -9,7 +9,7 @@ window.JOULU = {
 
   // Front-page song (YouTube video id). Starts at `start` seconds and loops back there
   // `cutEnd` seconds before the end of the video.
-  song: { id: 'OR07r0ZMFb8', start: 40, cutEnd: 10 },
+  song: { id: 'OR07r0ZMFb8', start: 40, cutEnd: 10, intro: [30, 40] },
 
   // Optional real door-creak recording, e.g. 'assets/creak.m4a'. null = built-in sound.
   creakFile: null,

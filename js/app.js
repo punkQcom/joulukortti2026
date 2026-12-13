@@ -155,9 +155,8 @@
     if (!(history.state && history.state.scene === 'doors') && $('intro').classList.contains('gone')) showIntro();
   });
   function showIntro() {
-    wantSong = false;
-    if (ytReady) { songAt = yt.getCurrentTime(); yt.pauseVideo(); }
     $('intro').classList.remove('gone');
+    startIntroLoop();
     updateStop();
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && openIdx !== null) history.back(); });
@@ -179,6 +178,9 @@
   // ---------------------------------------------------------------- YouTube: song + door clips
   let yt = null, ytReady = false, wantSong = false, songAt = null;
   let lastSongT = C.song.start, stuck = 0, quietUntil = 0;
+  // envLoop: the envelope is showing, so the song loops its sleigh-bell part (intro[0]..intro[1])
+  let envLoop = false;
+  const INTRO = C.song.intro || [C.song.start, C.song.start];
   let yt2 = null, yt2Ready = false, pendingClip = null, clipEndTimer = null, clipTapTimer = null;
 
   window.onYouTubeIframeAPIReady = function () {
@@ -186,7 +188,7 @@
       videoId: C.song.id, width: '100%', height: '100%',
       playerVars: { playsinline: 1, rel: 0, controls: 0, iv_load_policy: 3, start: C.song.start },
       events: {
-        onReady: () => { ytReady = true; if (muted) yt.mute(); if (wantSong) yt.playVideo(); },
+        onReady: () => { ytReady = true; if (muted) yt.mute(); if (wantSong) { if (envLoop) yt.seekTo(INTRO[0], true); yt.playVideo(); } },
         onStateChange: e => {
           if (e.data === 1) $('tv').classList.remove('tap');
           if (e.data === 0) { yt.seekTo(C.song.start, true); yt.playVideo(); }
@@ -198,6 +200,16 @@
   };
 
   function startSong() { wantSong = true; if (ytReady) yt.playVideo(); }
+  // envelope screen: jump to the sleigh bells and keep looping them
+  function startIntroLoop() {
+    envLoop = true; wantSong = true;
+    if (!ytReady) return;
+    yt.seekTo(INTRO[0], true); yt.playVideo();
+  }
+  setInterval(() => {
+    if (!ytReady || !envLoop || !wantSong) return;
+    if (yt.getPlayerState() === 1 && yt.getCurrentTime() >= INTRO[1]) yt.seekTo(INTRO[0], true);
+  }, 100);
   function songShouldPlay() { return ytReady && wantSong && openIdx === null; }
   function pauseSong() { if (ytReady) { songAt = yt.getCurrentTime(); yt.pauseVideo(); } }
   function resumeSong() {
@@ -349,9 +361,16 @@
   }
   tick(); setInterval(tick, 1000);
   $('intro').addEventListener('click', () => {
-    if (!isOpen()) { const e = $('env'); e.classList.remove('shake'); e.getBoundingClientRect(); e.classList.add('shake'); return; }  // (an <svg> has no offsetWidth: getBoundingClientRect forces the restart)
+    if (!isOpen()) {
+      const e = $('env'); e.classList.remove('shake'); e.getBoundingClientRect(); e.classList.add('shake');  // (an <svg> has no offsetWidth: getBoundingClientRect forces the restart)
+      // phones allow sound only after a tap: the first tap starts the sleigh bells behind the envelope
+      if (!envLoop) { initAudio(); startIntroLoop(); }
+      return;
+    }
     initAudio();
-    startSong();
+    // the bells run on into the song: already looping -> just let it play past intro[1]; else start at the bells
+    if (envLoop && wantSong) envLoop = false;
+    else { startIntroLoop(); envLoop = false; }
     $('intro').classList.add('gone');
     updateStop();
     if (!(history.state && history.state.scene === 'doors')) history.pushState({ scene: 'doors' }, '');
@@ -402,7 +421,7 @@
       const m = t.match(/JOULU_VERSION="(\d+)"/);
       if (!m || m[1] === window.JOULU_VERSION) return;
       if (sessionStorage.getItem('jl-reloaded') === m[1]) return;
-      if ($('intro').classList.contains('gone')) return;
+      if ($('intro').classList.contains('gone') || wantSong) return;
       sessionStorage.setItem('jl-reloaded', m[1]);
       location.reload();
     }).catch(() => {});
