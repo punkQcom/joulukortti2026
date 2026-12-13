@@ -155,9 +155,10 @@
     if (!(history.state && history.state.scene === 'doors') && $('intro').classList.contains('gone')) showIntro();
   });
   function showIntro() {
+    wantSong = false;
+    if (ytReady) { songAt = yt.getCurrentTime(); yt.pauseVideo(); }
     $('intro').classList.remove('gone');
-    startIntroLoop();
-    updateStop();
+    updateStop(); updateAmbience();
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && openIdx !== null) history.back(); });
   // swipe down closes
@@ -178,9 +179,6 @@
   // ---------------------------------------------------------------- YouTube: song + door clips
   let yt = null, ytReady = false, wantSong = false, songAt = null;
   let lastSongT = C.song.start, stuck = 0, quietUntil = 0;
-  // envLoop: the envelope is showing, so the song loops its sleigh-bell part (intro[0]..intro[1])
-  let envLoop = false;
-  const INTRO = C.song.intro || [C.song.start, C.song.start];
   let yt2 = null, yt2Ready = false, pendingClip = null, clipEndTimer = null, clipTapTimer = null;
 
   window.onYouTubeIframeAPIReady = function () {
@@ -188,7 +186,7 @@
       videoId: C.song.id, width: '100%', height: '100%',
       playerVars: { playsinline: 1, rel: 0, controls: 0, iv_load_policy: 3, start: C.song.start },
       events: {
-        onReady: () => { ytReady = true; if (muted) yt.mute(); if (wantSong) { if (envLoop) yt.seekTo(INTRO[0], true); yt.playVideo(); } },
+        onReady: () => { ytReady = true; if (muted) yt.mute(); if (wantSong) yt.playVideo(); },
         onStateChange: e => {
           if (e.data === 1) $('tv').classList.remove('tap');
           if (e.data === 0) { yt.seekTo(C.song.start, true); yt.playVideo(); }
@@ -197,19 +195,10 @@
       }
     });
     makeClipPlayer();
+    makeEnvelopePlayer();
   };
 
   function startSong() { wantSong = true; if (ytReady) yt.playVideo(); }
-  // envelope screen: jump to the sleigh bells and keep looping them
-  function startIntroLoop() {
-    envLoop = true; wantSong = true;
-    if (!ytReady) return;
-    yt.seekTo(INTRO[0], true); yt.playVideo();
-  }
-  setInterval(() => {
-    if (!ytReady || !envLoop || !wantSong) return;
-    if (yt.getPlayerState() === 1 && yt.getCurrentTime() >= INTRO[1]) yt.seekTo(INTRO[0], true);
-  }, 100);
   function songShouldPlay() { return ytReady && wantSong && openIdx === null; }
   function pauseSong() { if (ytReady) { songAt = yt.getCurrentTime(); yt.pauseVideo(); } }
   function resumeSong() {
@@ -336,11 +325,54 @@
     g.connect(master); o.start(t); l.start(t); o.stop(t + 1.45); l.stop(t + 1.45);
   }
   function chime() { if (!AC) return; const t = AC.currentTime; [1046.5, 1318.5, 1568, 2093, 2637].forEach((f, i) => tone(f, t + i * .09, 1.6, .11)); }
+  // ---------------------------------------------------------------- envelope sound
+  // A YouTube clip loops (envelopeSound.start .. end) while the envelope is showing and fades out
+  // when it opens. It tries to start as soon as the page loads; phones (and most browsers) hold sound
+  // back until the first touch, so then it starts with the first tap anywhere.
+  const ES = C.envelopeSound;
+  let yt3 = null, yt3Ready = false, ambVol = 0, ambOn = false;
+  function makeEnvelopePlayer() {
+    if (!ES || yt3) return;
+    yt3 = new YT.Player('yt3', {
+      videoId: ES.id, width: '200', height: '200',
+      playerVars: { playsinline: 1, rel: 0, controls: 0, iv_load_policy: 3, start: ES.start },
+      events: {
+        onReady: () => { yt3Ready = true; yt3.setVolume(0); if (muted) yt3.mute(); updateAmbience(); },
+        onStateChange: e => { if (e.data === 0) { yt3.seekTo(ES.start, true); yt3.playVideo(); } }
+      }
+    });
+  }
+  const envelopeShowing = () => !$('intro').classList.contains('gone') && !document.hidden;
+  function updateAmbience() {
+    if (!yt3Ready) return;
+    ambOn = envelopeShowing();
+    if (ambOn && yt3.getPlayerState() !== 1) yt3.playVideo();
+  }
+  // loop between start and end, with a short dip in volume over the seam and soft fades in and out
+  setInterval(() => {
+    if (!yt3Ready || yt3.getPlayerState() !== 1) return;
+    ambVol = ambOn ? Math.min(1, ambVol + .08) : Math.max(0, ambVol - .15);
+    if (!ambOn && ambVol === 0) { yt3.pauseVideo(); return; }
+    const t = yt3.getCurrentTime();
+    if (t >= ES.end || t < ES.start - 1) { yt3.seekTo(ES.start, true); return; }
+    const seam = Math.max(.2, Math.min(1, (ES.end - t) / .6, .2 + (t - ES.start) / .5));
+    yt3.setVolume(Math.round(100 * ambVol * seam));
+  }, 100);
+  // the first touch, click or key anywhere starts it if the browser held it back (a tap that opens
+  // the envelope is left alone: the song takes over then)
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, e => {
+    if (!yt3Ready || !envelopeShowing() || yt3.getPlayerState() === 1) return;
+    if (isOpen() && e.target.closest && e.target.closest('#intro')) return;
+    ambOn = true; yt3.playVideo();
+  }, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', updateAmbience);
+
   $('mute').addEventListener('click', e => {
     e.stopPropagation();
     muted = !muted;
     if (master) master.gain.value = muted ? 0 : .9;
     if (ytReady) { muted ? yt.mute() : yt.unMute(); }
+    if (yt3Ready) { muted ? yt3.mute() : yt3.unMute(); }
     $('mute').classList.toggle('off', muted);
   });
 
@@ -361,18 +393,11 @@
   }
   tick(); setInterval(tick, 1000);
   $('intro').addEventListener('click', () => {
-    if (!isOpen()) {
-      const e = $('env'); e.classList.remove('shake'); e.getBoundingClientRect(); e.classList.add('shake');  // (an <svg> has no offsetWidth: getBoundingClientRect forces the restart)
-      // phones allow sound only after a tap: the first tap starts the sleigh bells behind the envelope
-      if (!envLoop) { initAudio(); startIntroLoop(); }
-      return;
-    }
+    if (!isOpen()) { const e = $('env'); e.classList.remove('shake'); e.getBoundingClientRect(); e.classList.add('shake'); return; }  // (an <svg> has no offsetWidth: getBoundingClientRect forces the restart)
     initAudio();
-    // the bells run on into the song: already looping -> just let it play past intro[1]; else start at the bells
-    if (envLoop && wantSong) envLoop = false;
-    else { startIntroLoop(); envLoop = false; }
+    startSong();
     $('intro').classList.add('gone');
-    updateStop();
+    updateStop(); updateAmbience();
     if (!(history.state && history.state.scene === 'doors')) history.pushState({ scene: 'doors' }, '');
   });
 
@@ -421,7 +446,7 @@
       const m = t.match(/JOULU_VERSION="(\d+)"/);
       if (!m || m[1] === window.JOULU_VERSION) return;
       if (sessionStorage.getItem('jl-reloaded') === m[1]) return;
-      if ($('intro').classList.contains('gone') || wantSong) return;
+      if ($('intro').classList.contains('gone')) return;
       sessionStorage.setItem('jl-reloaded', m[1]);
       location.reload();
     }).catch(() => {});

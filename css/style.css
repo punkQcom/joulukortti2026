@@ -142,3 +142,6 @@ h1{position:relative;z-index:2;margin-top:clamp(46px,9dvh,100px);padding:.2em .2
 @media (prefers-reduced-motion:reduce){
   h1,.bulb,.seal,.door.ready .arch{animation:none}
 }
+
+/* envelope sound: hidden YouTube player */
+.ambyt{position:absolute;left:0;top:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1;overflow:hidden}

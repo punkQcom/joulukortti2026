@@ -9,9 +9,12 @@ window.JOULU = {
 
   // Front-page song (YouTube video id). Starts at `start` seconds and loops back there
   // `cutEnd` seconds before the end of the video.
-  song: { id: 'OR07r0ZMFb8', start: 40, cutEnd: 10, intro: [30, 40] },
+  song: { id: 'OR07r0ZMFb8', start: 40, cutEnd: 10 },
 
   // Optional real door-creak recording, e.g. 'assets/creak.m4a'. null = built-in sound.
+  // Envelope-screen sound (YouTube video id), looped from `start` to `end` seconds.
+  envelopeSound: { id: 'vOm8m1aue2Y', start: 30, end: 40 },
+
   creakFile: null,
 
   // The three doors, in opening order.
