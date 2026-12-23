@@ -137,7 +137,6 @@ h1{position:relative;z-index:2;margin-top:clamp(46px,9dvh,100px);padding:.2em .2
 .tk-stub:before,.tk-stub:after{content:"";position:absolute;top:-10px;width:18px;height:18px;border-radius:50%;background:#05140f}
 .tk-stub:before{left:-10px}.tk-stub:after{right:-10px}
 
-.testtag{position:absolute;top:calc(6px + env(safe-area-inset-top));right:8px;z-index:30;font:600 11px/1 -apple-system,Arial,sans-serif;color:#fff;background:rgba(160,20,30,.85);padding:4px 7px;border-radius:6px;pointer-events:none}
 
 @media (prefers-reduced-motion:reduce){
   h1,.bulb,.seal,.door.ready .arch{animation:none}

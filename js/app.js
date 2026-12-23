@@ -4,26 +4,16 @@
   const $ = id => document.getElementById(id);
   const NS = 'http://www.w3.org/2000/svg';
   const params = new URLSearchParams(location.search);
-  const PREVIEW = params.has('esikatselu');
   const STORE = 'joululahja2026';
   if (params.has('nollaa')) localStorage.removeItem(STORE);
 
   // ---------------------------------------------------------------- progress
-  // Progress is remembered only for the real thing. A test run (?esikatselu) always starts with
-  // every door closed and saves nothing, so testing can never leave doors open.
+  // Opened doors are remembered on this device.
   let opened = 0;                       // how many doors have been opened
-  if (!PREVIEW) try { opened = Math.min(C.doors.length, parseInt(localStorage.getItem(STORE) || '0', 10) || 0); } catch (e) {}
+  try { opened = Math.min(C.doors.length, parseInt(localStorage.getItem(STORE) || '0', 10) || 0); } catch (e) {}
   let stage = opened;                   // index of the door that is waiting to be opened
-  const save = () => { if (!PREVIEW) try { localStorage.setItem(STORE, String(opened)); } catch (e) {} };
+  const save = () => { try { localStorage.setItem(STORE, String(opened)); } catch (e) {} };
   try { localStorage.removeItem('joululahja2026-esikatselu'); } catch (e) {}
-  if (PREVIEW) {
-    // a test run shows which version is running, and never comes back from the phone's page memory
-    const tag = document.createElement('div');
-    tag.className = 'testtag';
-    tag.textContent = 'testi · ' + (window.JOULU_VERSION || '?');
-    document.getElementById('stage').appendChild(tag);
-    window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
-  }
 
   // ---------------------------------------------------------------- garland
   (function () {
@@ -139,8 +129,8 @@
 
   function updateStop() {
     const onDoors = $('intro').classList.contains('gone');
-    // the close-all button: always in a test run, otherwise once every door has been opened
-    $('replay').hidden = !onDoors || !(PREVIEW || stage >= C.doors.length);
+    // the close-all button: once every door has been opened
+    $('replay').hidden = !onDoors || stage < C.doors.length;
   }
   $('replay').addEventListener('click', e => {
     e.stopPropagation();
@@ -379,7 +369,7 @@
   // ---------------------------------------------------------------- envelope + countdown
   $('for').textContent = C.recipient;
   const unlockAt = new Date(C.unlockAt).getTime();
-  const isOpen = () => PREVIEW || Date.now() >= unlockAt;
+  const isOpen = () => Date.now() >= unlockAt;
   function tick() {
     const cd = $('countdown');
     if (isOpen()) { cd.hidden = true; return; }
